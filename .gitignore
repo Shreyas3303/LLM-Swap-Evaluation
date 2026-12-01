@@ -1,0 +1,10 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.env
+data/
+ws/
+results/beir/workspaces/
+*.sqlite
+*.sqlite-*

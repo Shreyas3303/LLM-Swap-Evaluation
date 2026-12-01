@@ -1,0 +1,17 @@
+judge,n,warranty_found,false_flags_per_run
+good judge,50,1.0,0.0
+good judge,100,1.0,0.0
+good judge,200,1.0,0.0
+good judge,400,1.0,0.0
+lenient judge (biased),50,0.995,0.0
+lenient judge (biased),100,1.0,0.0
+lenient judge (biased),200,1.0,0.0
+lenient judge (biased),400,1.0,0.0
+noisy judge,50,1.0,0.0
+noisy judge,100,1.0,0.0
+noisy judge,200,1.0,0.0
+noisy judge,400,1.0,0.0
+very lenient + noisy,50,1.0,0.0
+very lenient + noisy,100,1.0,0.0
+very lenient + noisy,200,1.0,0.0
+very lenient + noisy,400,1.0,0.0

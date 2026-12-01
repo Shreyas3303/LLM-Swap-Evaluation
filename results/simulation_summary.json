@@ -1,0 +1,34 @@
+{
+  "true_delta": 0.16129745780911592,
+  "true_slices": {
+    "account": 0.20261836293705687,
+    "billing": 0.23816902269455756,
+    "care": 0.2676823890160139,
+    "discounts": 0.22992173851556094,
+    "returns": 0.2105297666064566,
+    "shipping": 0.27388302973240025,
+    "sizing": 0.23366881724851055,
+    "warranty": -0.4994517561499555
+  },
+  "reps": 200,
+  "judges": {
+    "good judge": [
+      0.1,
+      0.0
+    ],
+    "noisy judge": [
+      0.3,
+      0.0
+    ],
+    "lenient judge (biased)": [
+      0.15,
+      0.5
+    ],
+    "very lenient + noisy": [
+      0.3,
+      0.8
+    ]
+  },
+  "human_flip": 0.05,
+  "seconds": 444
+}

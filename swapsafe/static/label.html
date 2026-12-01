@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>swapsafe · label results</title>
+<style>
+  :root { --fg:#1c1917; --muted:#78716c; --line:#e7e5e4; --bg:#fafaf9; --acc:#1d4ed8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; color:var(--fg); background:var(--bg); }
+  main { max-width:860px; margin:0 auto; padding:24px; }
+  .bar { display:flex; justify-content:space-between; color:var(--muted); font-size:13px; }
+  .q { font-size:20px; font-weight:600; margin:8px 0 4px; }
+  .help { color:var(--muted); font-size:13px; margin-bottom:16px; }
+  .r { background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:10px 0; }
+  .r p { margin:0 0 10px; white-space:pre-wrap; max-height:9.5em; overflow:auto; }
+  .g { display:flex; gap:6px; }
+  .g button { flex:1; padding:6px 0; border:1px solid var(--line); background:#fff; border-radius:8px; cursor:pointer; font:inherit; font-size:13px; }
+  .g button.on { background:var(--acc); color:#fff; border-color:var(--acc); }
+  #submit { width:100%; padding:12px; margin-top:8px; border:0; border-radius:10px; background:var(--acc); color:#fff; font:inherit; cursor:pointer; }
+  #submit:disabled { opacity:.4; cursor:default; }
+  kbd { border:1px solid var(--line); border-radius:4px; padding:0 4px; font-size:12px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><span>swapsafe labeling</span><span id="prog"></span></div>
+  <div id="app"></div>
+</main>
+<script>
+const LABELS = ["0 · irrelevant", "1 · related", "2 · highly relevant", "3 · perfect"];
+let task = null, grades = {};
+async function load() {
+  const r = await (await fetch("/api/next")).json();
+  const app = document.getElementById("app");
+  if (r.done) { app.innerHTML = `<p class="q">All ${r.total} queries labeled. Thank you.</p><p class="help">Run <code>swapsafe report</code> to see the results.</p>`; document.getElementById("prog").textContent = ""; return; }
+  task = r; grades = {};
+  document.getElementById("prog").textContent = `${r.total - r.remaining + 1} of ${r.total}`;
+  app.innerHTML = "";
+  const q = document.createElement("div"); q.className = "q"; q.textContent = r.query; app.append(q);
+  const h = document.createElement("div"); h.className = "help";
+  h.innerHTML = "Grade every result for this query. Results are shuffled and unattributed. Keys: <kbd>0</kbd>–<kbd>3</kbd> grade the first ungraded result.";
+  app.append(h);
+  r.results.forEach((res, i) => {
+    const box = document.createElement("div"); box.className = "r";
+    const p = document.createElement("p"); p.textContent = res.text; box.append(p);
+    const g = document.createElement("div"); g.className = "g";
+    LABELS.forEach((lab, v) => {
+      const b = document.createElement("button"); b.textContent = lab;
+      b.onclick = () => { grades[res.doc_id] = v; [...g.children].forEach((c, j) => c.classList.toggle("on", j === v)); update(); };
+      g.append(b);
+    });
+    box.append(g); app.append(box);
+  });
+  const s = document.createElement("button"); s.id = "submit"; s.textContent = "Save and next"; s.disabled = true;
+  s.onclick = save; app.append(s);
+}
+function update() { document.getElementById("submit").disabled = Object.keys(grades).length < task.results.length; }
+async function save() {
+  await fetch("/api/label", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query_id: task.query_id, grades }) });
+  window.scrollTo(0, 0); load();
+}
+document.addEventListener("keydown", (e) => {
+  if (!task || !"0123".includes(e.key)) return;
+  const next = task.results.findIndex((r) => !(r.doc_id in grades));
+  if (next < 0) return;
+  document.querySelectorAll(".r")[next].querySelectorAll(".g button")[+e.key].click();
+});
+load();
+</script>
+</body>
+</html>

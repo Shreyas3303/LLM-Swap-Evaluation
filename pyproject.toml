@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "swapsafe"
+version = "0.1.0"
+description = "Know what an embedding-model swap will do to your search before your users do: label-efficient A/B evaluation of retrieval systems with valid confidence intervals and slice-level regression detection."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+  "numpy>=1.26",
+  "pandas>=2.1",
+  "pyarrow>=14",
+  "faiss-cpu>=1.8",
+  "httpx>=0.27",
+  "scipy>=1.11",
+  "tqdm>=4.66",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "python-multipart>=0.0.9",
+  "pillow>=10",
+]
+
+[project.optional-dependencies]
+st = ["sentence-transformers>=3.0"]           # local text embedding models
+clip = ["torch>=2.2", "open_clip_torch>=2.24"] # image / multimodal models
+dev = ["pytest>=8", "ruff>=0.4"]
+
+[project.scripts]
+swapsafe = "swapsafe.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["swapsafe*"]
+
+[tool.setuptools.package-data]
+swapsafe = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "B008", "B905"]

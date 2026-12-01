@@ -1,0 +1,21 @@
+# Example: block a PR that changes the embedding model unless swapsafe says it's safe.
+# Assumes the workspace (runs, judge grades, human labels) is rebuilt or restored in an earlier step.
+name: embedding-swap-gate
+on:
+  pull_request:
+    paths: ["search/embedding_config.yaml"]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install "swapsafe[st] @ git+https://github.com/Shreyas3303/swapsafe"
+      - run: swapsafe run ws/ && swapsafe judge ws/
+        env: { OPENAI_API_KEY: "${{ secrets.OPENAI_API_KEY }}" }
+      # B must be better (lower bound > 0) and no slice may regress
+      - run: swapsafe gate ws/ --min-gain 0 --max-regression-share 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: swapsafe-report, path: ws/report.html }
