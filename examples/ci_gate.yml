@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install "swapsafe[st] @ git+https://github.com/Shreyas3303/swapsafe"
+      - run: pip install "swapsafe[st] @ git+https://github.com/Shreyas3303/LLM-Swap-Evaluation"
       - run: swapsafe run ws/ && swapsafe judge ws/
         env: { OPENAI_API_KEY: "${{ secrets.OPENAI_API_KEY }}" }
       # B must be better (lower bound > 0) and no slice may regress
