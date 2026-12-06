@@ -1,23 +1,56 @@
 {
-  "_comment": "Fill `leaderboard` with each model's MTEB English retrieval average from https://huggingface.co/spaces/mteb/leaderboard on the day you run this (record the date in the README). Download BEIR datasets from https://github.com/beir-cellar/beir. Start small: two datasets, four models.",
+  "_comment": "Fill `leaderboard` with each model's MTEB English retrieval average from https://huggingface.co/spaces/mteb/leaderboard on the day you run this (record the date in the README). Datasets: https://github.com/beir-cellar/beir. ArguAna is left out on purpose: its queries also appear in the corpus, so every model would retrieve the query itself. notebooks/run_study.ipynb does all of this on Colab.",
   "k": 10,
   "judge": "",
   "judge_workers": 8,
-  "labels": [50, 100, 200],
+  "labels": [
+    50,
+    100,
+    200
+  ],
   "reps": 200,
   "max_queries": 1000,
   "datasets": [
-    {"name": "scifact", "path": "data/beir/scifact"},
-    {"name": "fiqa", "path": "data/beir/fiqa"},
-    {"name": "nfcorpus", "path": "data/beir/nfcorpus"},
-    {"name": "arguana", "path": "data/beir/arguana"}
+    {
+      "name": "scifact",
+      "path": "data/beir/scifact"
+    },
+    {
+      "name": "nfcorpus",
+      "path": "data/beir/nfcorpus"
+    },
+    {
+      "name": "fiqa",
+      "path": "data/beir/fiqa"
+    }
   ],
   "models": [
-    {"id": "minilm-l6", "kind": "st", "name": "sentence-transformers/all-MiniLM-L6-v2", "leaderboard": null},
-    {"id": "bge-small", "kind": "st", "name": "BAAI/bge-small-en-v1.5",
-     "query_prefix": "Represent this sentence for searching relevant passages: ", "leaderboard": null},
-    {"id": "e5-base", "kind": "st", "name": "intfloat/e5-base-v2",
-     "query_prefix": "query: ", "doc_prefix": "passage: ", "leaderboard": null},
-    {"id": "gte-base", "kind": "st", "name": "thenlper/gte-base", "leaderboard": null}
+    {
+      "id": "minilm-l6",
+      "kind": "st",
+      "name": "sentence-transformers/all-MiniLM-L6-v2",
+      "leaderboard": null
+    },
+    {
+      "id": "bge-small",
+      "kind": "st",
+      "name": "BAAI/bge-small-en-v1.5",
+      "query_prefix": "Represent this sentence for searching relevant passages: ",
+      "leaderboard": null
+    },
+    {
+      "id": "e5-base",
+      "kind": "st",
+      "name": "intfloat/e5-base-v2",
+      "query_prefix": "query: ",
+      "doc_prefix": "passage: ",
+      "leaderboard": null
+    },
+    {
+      "id": "gte-base",
+      "kind": "st",
+      "name": "thenlper/gte-base",
+      "leaderboard": null
+    }
   ]
 }

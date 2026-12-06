@@ -81,15 +81,25 @@ and answers three questions people argue about without data:
 2. **How often does a significant "upgrade" hide a significant regression on some slice of queries, and how big is that slice?**
 3. **With a real LLM judge, do PPI intervals still cover the truth, and how many labels do they save?**
 
-Findings 1 and 2 need only embeddings (an hour or two on a free Colab GPU). Finding 3 needs an LLM API key (a few dollars with a small model and `max_queries: 1000`).
+Findings 1 and 2 need only embeddings, about an hour on a free Colab GPU. Finding 3 needs an LLM API key;
+the notebook counts the grading calls before spending anything.
+
+**Easiest:** open [`notebooks/run_study.ipynb`](notebooks/run_study.ipynb) in
+[Google Colab](https://colab.research.google.com/github/Shreyas3303/LLM-Swap-Evaluation/blob/main/notebooks/run_study.ipynb),
+choose a T4 GPU, fill in the leaderboard scores, and run all cells. It downloads SciFact, NFCorpus and FiQA,
+runs the study, and prints the headline numbers with their caveats.
+
+Or locally:
 
 ```bash
 pip install -e ".[st]"
-# download e.g. scifact, fiqa, nfcorpus, arguana from https://github.com/beir-cellar/beir into data/beir/
+# put BEIR datasets (scifact, nfcorpus, fiqa) from https://github.com/beir-cellar/beir in data/beir/
 # fill each model's leaderboard score in benchmarks/study.json (note the date)
 python benchmarks/beir_study.py --config benchmarks/study.json --out results/beir
 OPENAI_API_KEY=... python benchmarks/beir_study.py --config benchmarks/study.json --judge openai:gpt-4.1-mini
 ```
+
+ArguAna is left out on purpose: its queries also appear in its corpus, so every model would retrieve the query itself.
 
 | Finding | Result |
 |---|---|
@@ -99,6 +109,33 @@ OPENAI_API_KEY=... python benchmarks/beir_study.py --config benchmarks/study.jso
 
 Caveat to report alongside: BEIR's labels are incomplete (unlabeled results count as irrelevant),
 which can favor models similar to those used to build the labels.
+
+## Related tools and research
+
+swapsafe is not the first tool to evaluate retrieval with LLM judges, and it doesn't try to replace the
+broader ones. It answers a single release decision, *should we switch from embedding model A to B?*, as
+rigorously as possible.
+
+* **RAG evaluation and LLM observability tools** (for example Ragas, DeepEval, TruLens, LangSmith, Arize Phoenix,
+  Braintrust) score retrieval and generation with LLM judges, track metrics over time and manage test sets.
+  They cover far more of the pipeline than swapsafe does, and they evolve quickly, so check their current
+  docs for statistical features.
+* **Prediction-powered inference** is published research with a reference library
+  ([`ppi_py`](https://github.com/aangelopoulos/ppi_py)); it has been applied to IR evaluation
+  ([Oosterhuis et al., KDD 2024](https://arxiv.org/abs/2407.02464)) and RAG evaluation ([ARES](https://arxiv.org/abs/2311.09476)).
+* **Large search teams** run internal A/B and interleaving infrastructure that does the online half of this at scale.
+
+What swapsafe puts together in one workflow:
+
+| | swapsafe |
+|---|---|
+| Question it answers | Is B better than A on *our* queries, and for whom is it worse? |
+| Statistical guarantee | Paired PPI++ intervals that stay valid however biased the LLM judge is |
+| Label budget | Stratified human sampling, plus a power estimate of how many more labels a decision needs |
+| Regressions | Per-slice intervals with Benjamini-Hochberg false-discovery control |
+| Labeling | Blind, shuffled UI or spreadsheet round trip; follow-up rounds per slice without breaking validity |
+| Rollout | Shadow mode, team-draft interleaving and a CI gate, from the same workspace |
+| Evidence | A simulation with known ground truth, and a public-data study you can rerun |
 
 ## Using it on your own search
 
@@ -144,7 +181,7 @@ overall:   stratified combination;  slices: BH-adjusted p-values  ──► verd
 Code map: `retrieval.py` (embedding, top-k, slicing) · `judge.py` (LLM judges, cached) ·
 `labeling.py` (sampling design, labeling UI, CSV round trip) · `ppi.py` (PPI++, stratification,
 power, BH) · `analysis.py` (verdict and slice statuses) · `report.py` (single-file HTML) ·
-`online/` (shadow, interleaving, analysis) · `benchmarks/` (both studies).
+`online/` (shadow, interleaving, analysis) · `benchmarks/` (both studies) · `notebooks/` (Colab runner for the real-data study).
 
 ## Limitations
 
