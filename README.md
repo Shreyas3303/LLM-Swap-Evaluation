@@ -101,7 +101,7 @@ How to read this:
   [bge-small-en-v1.5 model card](https://huggingface.co/BAAI/bge-small-en-v1.5), retrieved 2026-12-05.
   all-MiniLM-L6-v2 isn't in that table; it lost every pair, so its exact score can't change the result.
 * BEIR labels are incomplete (unlabeled results count as irrelevant), which can favor some models.
-* Not yet run: finding 3 (a real LLM judge corrected by sampled labels). The notebook estimates its cost first.
+* Not yet run: finding 3 (a real LLM judge corrected by sampled labels). The notebook can run it for free with an open model (Qwen2.5 via Ollama) on the Colab GPU, or with a paid API judge.
 
 Raw numbers: [`results/beir/`](results/beir/).
 
@@ -174,7 +174,7 @@ swapsafe online ws/
 
 Models: `st:<sentence-transformers id>`, `openai:<model>` (any OpenAI-compatible endpoint via
 `OPENAI_BASE_URL`, including vLLM and Ollama), `clip:<open_clip id>` for image search
-(`--a-doc-field image --b-doc-field image`). Judges: `openai:<model>` or `anthropic:<model>`; image results are sent as images.
+(`--a-doc-field image --b-doc-field image`). Judges: `openai:<model>` or `anthropic:<model>`; image results are sent as images. For a free judge, serve an open model with [Ollama](https://ollama.com) or vLLM and set `OPENAI_BASE_URL=http://localhost:11434/v1`, e.g. `--judge openai:qwen2.5:7b --brief` (`--brief` = grade-only prompt, much faster on small GPUs).
 [`examples/ci_gate.yml`](examples/ci_gate.yml) blocks a PR that changes the embedding model unless the gate passes.
 
 ## How it works

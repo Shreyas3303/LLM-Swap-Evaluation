@@ -45,6 +45,9 @@ INSTRUCTIONS = """Rate the RESULT for the QUERY on this scale:
 First think briefly about what the user wants. Then reply with JSON only, on the last line:
 {"grade": <0|1|2|3>}"""
 
+# Grade-only variant: no reasoning tokens, ~10x faster on a small local GPU (e.g. Ollama on a Colab T4).
+INSTRUCTIONS_BRIEF = INSTRUCTIONS.rsplit("First think", 1)[0] + 'Reply with JSON only: {"grade": <0|1|2|3>}'
+
 
 def _b64(path: str) -> tuple[str, str]:
     p = Path(path)
@@ -61,21 +64,23 @@ def parse_grade(text: str) -> int | None:
 
 
 class LLMJudge:
-    def __init__(self, spec: str, max_tokens: int = 300, temperature: float = 0.0):
+    def __init__(self, spec: str, max_tokens: int | None = None, temperature: float = 0.0, brief: bool = False):
         self.spec = spec
         self.provider, _, self.model = spec.partition(":")
         if self.provider not in ("openai", "anthropic"):
             raise ValueError("judge must be openai:<model> or anthropic:<model>")
-        self.max_tokens, self.temperature = max_tokens, temperature
-        self.client = httpx.Client(timeout=120)
+        self.brief = brief
+        self.max_tokens = max_tokens or (16 if brief else 300)
+        self.temperature = temperature
+        self.client = httpx.Client(timeout=300)
 
     @property
     def source(self) -> str:
-        return f"llm:{self.spec}"
+        return f"llm:{self.spec}" + ("+brief" if self.brief else "")
 
     def _content(self, query: str, q_img: str | None, doc: str, d_img: str | None):
         parts: list[tuple[str, str]] = []
-        parts.append(("text", f"{INSTRUCTIONS}\n\nQUERY:"))
+        parts.append(("text", f"{INSTRUCTIONS_BRIEF if self.brief else INSTRUCTIONS}\n\nQUERY:"))
         if query:
             parts.append(("text", query))
         if q_img:
@@ -104,13 +109,16 @@ class LLMJudge:
             )
             r.raise_for_status()
             return "".join(b.get("text", "") for b in r.json()["content"])
-        content = []
-        for kind, v in parts:
-            if kind == "text":
-                content.append({"type": "text", "text": v})
-            else:
-                media, data = _b64(v)
-                content.append({"type": "image_url", "image_url": {"url": f"data:{media};base64,{data}"}})
+        if all(kind == "text" for kind, _ in parts):
+            content = "\n".join(v for _, v in parts)  # plain string: works with every OpenAI-compatible server
+        else:
+            content = []
+            for kind, v in parts:
+                if kind == "text":
+                    content.append({"type": "text", "text": v})
+                else:
+                    media, data = _b64(v)
+                    content.append({"type": "image_url", "image_url": {"url": f"data:{media};base64,{data}"}})
         base = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
         r = self.client.post(
             f"{base}/chat/completions",

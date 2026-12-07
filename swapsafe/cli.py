@@ -80,7 +80,7 @@ def cmd_judge(a):
     spec = a.judge or ws.config.judge
     if not spec:
         sys.exit("no judge: pass --judge openai:<model> or anthropic:<model>")
-    n = judge_pool(ws, LLMJudge(spec), workers=a.workers, limit=a.limit)
+    n = judge_pool(ws, LLMJudge(spec, brief=a.brief), workers=a.workers, limit=a.limit)
     print(f"graded {n:,} new pairs with {spec}")
 
 
@@ -222,6 +222,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--judge")
     s.add_argument("--workers", type=int, default=8)
     s.add_argument("--limit", type=int)
+    s.add_argument("--brief", action="store_true", help="grade-only prompt (no reasoning): much faster on small local models")
     s.set_defaults(fn=cmd_judge)
 
     s = sub.add_parser("sample", help="choose queries for human labeling")

@@ -108,3 +108,29 @@ def test_beir_study_runs_without_judge(tmp_path):
     assert weak_vs_strong.winner == "B" and bool(weak_vs_strong.leaderboard_wrong)  # leaderboard said A
     s = json.loads((tmp_path / "out" / "summary.json").read_text())
     assert s["pairs"] == 3 and s["leaderboard_wrong_rate"] is not None
+
+
+def test_openai_compatible_local_server_and_brief_mode(tmp_path, monkeypatch):
+    """The real HTTP path, against a fake OpenAI-compatible server (what Ollama/vLLM expose)."""
+    import httpx
+
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        seen.append((str(request.url), body))
+        user = body["messages"][1]["content"]
+        assert isinstance(user, str)  # text-only -> plain string, the most compatible form
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"grade": 2}'}}]})
+
+    monkeypatch.setenv("OPENAI_BASE_URL", "http://localhost:11434/v1")
+    ws, _ = _ws(tmp_path, 20)
+    j = LLMJudge("openai:qwen2.5:7b", brief=True)
+    j.client = httpx.Client(transport=httpx.MockTransport(handler))
+    assert j.source == "llm:openai:qwen2.5:7b+brief" and j.max_tokens == 16
+    n = judge_pool(ws, j, workers=2)
+    assert n == len(ws.pool()) == len(seen)
+    url, body = seen[0]
+    assert url == "http://localhost:11434/v1/chat/completions" and body["model"] == "qwen2.5:7b"
+    assert "think" not in body["messages"][1]["content"].lower()
+    assert set(ws.judgments(j.source).grade) == {2}

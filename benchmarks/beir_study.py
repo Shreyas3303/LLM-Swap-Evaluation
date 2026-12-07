@@ -12,8 +12,8 @@ For each dataset and each pair of models (A, B):
      vs judge-only and human-only.
 
     python benchmarks/beir_study.py --config benchmarks/study.json --out results/beir
-Findings 1-3 need only embeddings (GPU helps). Finding 4 needs an LLM judge API key and costs money:
-check the pair count it prints first, or set "max_queries" in the config.
+Findings 1-3 need only embeddings (GPU helps). Finding 4 needs an LLM judge: a paid API, or a free
+open model served locally (Ollama/vLLM) through OPENAI_BASE_URL, e.g. on the Colab GPU (see the notebook).
 """
 
 from __future__ import annotations
@@ -108,7 +108,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", type=Path, required=True)
     ap.add_argument("--out", type=Path, default=Path("results/beir"))
-    ap.add_argument("--judge", help="override config judge, e.g. openai:gpt-4.1-mini; omit for findings 1-3 only")
+    ap.add_argument("--judge", help="override config judge, e.g. openai:gpt-4.1-mini; omit for findings 1-2 only")
+    ap.add_argument("--judge-brief", action="store_true", help="grade-only judge prompt (fast on small local models)")
     a = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     cfg = json.loads(a.config.read_text())
@@ -135,7 +136,7 @@ def main(argv=None):
                    "leaderboard_wrong": None if lb_pick is None or t["winner"] == "tie" else lb_pick != t["winner"]}
             pairs_rows.append(row)
             if judge_spec:
-                judge = LLMJudge(judge_spec)
+                judge = LLMJudge(judge_spec, brief=a.judge_brief or cfg.get("judge_brief", False))
                 _share_judgments(ws, a.out / "workspaces" / ds["name"] / "_judge.parquet", judge.source, pull=True)
                 judge_pool(ws, judge, workers=cfg.get("judge_workers", 8))
                 _share_judgments(ws, a.out / "workspaces" / ds["name"] / "_judge.parquet", judge.source, pull=False)
