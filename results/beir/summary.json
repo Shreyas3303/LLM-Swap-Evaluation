@@ -1,0 +1,94 @@
+{
+  "datasets": [
+    "fiqa",
+    "nfcorpus",
+    "scifact"
+  ],
+  "models": [
+    "minilm-l6",
+    "bge-small",
+    "e5-base",
+    "gte-base"
+  ],
+  "pairs": 18,
+  "pairs_with_significant_winner": 13,
+  "pairs_tied": 5,
+  "leaderboard_wrong": 2,
+  "leaderboard_wrong_rate": 0.154,
+  "leaderboard_wrong_pairs": [
+    {
+      "dataset": "scifact",
+      "A": "bge-small",
+      "B": "gte-base",
+      "delta": 0.0485,
+      "lo": 0.0252,
+      "hi": 0.0719
+    },
+    {
+      "dataset": "nfcorpus",
+      "A": "bge-small",
+      "B": "gte-base",
+      "delta": 0.0561,
+      "lo": 0.0289,
+      "hi": 0.0834
+    }
+  ],
+  "tied_pairs": [
+    {
+      "dataset": "scifact",
+      "A": "bge-small",
+      "B": "e5-base",
+      "delta": 0.0057,
+      "lo": -0.019,
+      "hi": 0.0305
+    },
+    {
+      "dataset": "nfcorpus",
+      "A": "bge-small",
+      "B": "e5-base",
+      "delta": 0.0206,
+      "lo": -0.008,
+      "hi": 0.0493
+    },
+    {
+      "dataset": "fiqa",
+      "A": "bge-small",
+      "B": "e5-base",
+      "delta": -0.009,
+      "lo": -0.032,
+      "hi": 0.0139
+    },
+    {
+      "dataset": "fiqa",
+      "A": "bge-small",
+      "B": "gte-base",
+      "delta": 0.0068,
+      "lo": -0.0126,
+      "hi": 0.0263
+    },
+    {
+      "dataset": "fiqa",
+      "A": "e5-base",
+      "B": "gte-base",
+      "delta": 0.0143,
+      "lo": -0.0073,
+      "hi": 0.0359
+    }
+  ],
+  "hidden_regressions": 0,
+  "hidden_regression_rate": 0.0,
+  "worst_slice_delta_among_significant_upgrades": -0.0178,
+  "leaderboard": {
+    "source": "MTEB 'Retrieval (15)' averages as published in the BAAI/bge-small-en-v1.5 model card",
+    "url": "https://huggingface.co/BAAI/bge-small-en-v1.5",
+    "retrieved": "2026-12-05",
+    "scores": {
+      "bge-small": 51.68,
+      "gte-base": 51.14,
+      "e5-base": 50.29,
+      "minilm-l6": null
+    },
+    "note": "all-MiniLM-L6-v2 is not in that table; it is ranked last here (its sibling all-mpnet-base-v2 is listed at 43.81). It lost every comparison in the study, so its exact score cannot change finding 1.",
+    "caveat": "The Retrieval (15) average includes SciFact, NFCorpus and FiQA themselves."
+  }
+}

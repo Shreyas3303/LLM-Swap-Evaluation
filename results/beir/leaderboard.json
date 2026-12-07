@@ -1,0 +1,13 @@
+{
+  "source": "MTEB 'Retrieval (15)' averages as published in the BAAI/bge-small-en-v1.5 model card",
+  "url": "https://huggingface.co/BAAI/bge-small-en-v1.5",
+  "retrieved": "2026-12-05",
+  "scores": {
+    "bge-small": 51.68,
+    "gte-base": 51.14,
+    "e5-base": 50.29,
+    "minilm-l6": null
+  },
+  "note": "all-MiniLM-L6-v2 is not in that table; it is ranked last here (its sibling all-mpnet-base-v2 is listed at 43.81). It lost every comparison in the study, so its exact score cannot change finding 1.",
+  "caveat": "The Retrieval (15) average includes SciFact, NFCorpus and FiQA themselves."
+}

@@ -72,43 +72,55 @@ help-center problem (true Δ = +0.161 NDCG@10, warranty slice −0.50).
 
 Raw numbers: [`results/`](results/).
 
-## The real-data study (run it, then fill this in)
+## Real-data study: 4 open embedding models × 3 BEIR datasets
 
-`benchmarks/beir_study.py` runs every pair of popular open embedding models on public BEIR datasets
-and answers three questions people argue about without data:
+`benchmarks/beir_study.py`, run with [`notebooks/run_study.ipynb`](notebooks/run_study.ipynb) on a Colab T4
+(December 2026). Models: all-MiniLM-L6-v2, bge-small-en-v1.5, e5-base-v2, gte-base. Datasets: SciFact
+(science claims), NFCorpus (medical) and FiQA (finance), all test queries. That's 18 model pairs. Truth =
+NDCG@10 from each dataset's human relevance labels; "significant" = paired 95% interval excludes 0.
 
-1. **How often does the leaderboard pick the wrong model for a given dataset?**
-2. **How often does a significant "upgrade" hide a significant regression on some slice of queries, and how big is that slice?**
-3. **With a real LLM judge, do PPI intervals still cover the truth, and how many labels do they save?**
+| Finding | Result |
+|---|---|
+| **Leaderboard picks the wrong winner** | **2 of 13** significant pairs (15%): bge-small ranks above gte-base on the leaderboard (51.68 vs 51.14), yet gte-base won by **+0.049** NDCG@10 [+0.025, +0.072] on SciFact and **+0.056** [+0.029, +0.083] on NFCorpus |
+| **"Upgrades" you can't tell apart** | **5 of 18** pairs (28%) had no detectable difference: bge-small vs e5-base on all three datasets, despite a 1.4-point leaderboard gap, and every pair among the top three models on FiQA |
+| **Same pair, different answer by domain** | gte-base beat bge-small and e5-base clearly on SciFact and NFCorpus, but was indistinguishable from both on FiQA |
+| **Hidden slice regressions** | **0 of 13** significant upgrades were significantly worse on any query cluster (BH, FDR 10%); the worst cluster-level change was −0.018 |
 
-Findings 1 and 2 need only embeddings, about an hour on a free Colab GPU. Finding 3 needs an LLM API key;
-the notebook counts the grading calls before spending anything.
+How to read this:
+
+* **The leaderboard got the coarse ranking right.** MiniLM lost every comparison. **It was wrong or
+  uninformative about the models people actually choose between**, those within about a point of each other,
+  in 7 of the 9 comparisons among the top three. That held even though the leaderboard average
+  *includes these three datasets*.
+* **No hidden regressions here is a real result, with limited power.** These four models are similar
+  general-purpose encoders, and each dataset has only 300–650 test queries, split into about 4 clusters,
+  so a cluster-level drop smaller than roughly 0.05–0.10 NDCG@10 would likely go undetected. Swaps between more different
+  systems (a domain-tuned model, a multilingual model, a different chunking) are where slice regressions are
+  more likely. That is the next experiment.
+* Leaderboard scores: MTEB "Retrieval (15)" averages from the
+  [bge-small-en-v1.5 model card](https://huggingface.co/BAAI/bge-small-en-v1.5), retrieved 2026-12-05.
+  all-MiniLM-L6-v2 isn't in that table; it lost every pair, so its exact score can't change the result.
+* BEIR labels are incomplete (unlabeled results count as irrelevant), which can favor some models.
+* Not yet run: finding 3 (a real LLM judge corrected by sampled labels). The notebook estimates its cost first.
+
+Raw numbers: [`results/beir/`](results/beir/).
+
+### Rerun it
 
 **Easiest:** open [`notebooks/run_study.ipynb`](notebooks/run_study.ipynb) in
 [Google Colab](https://colab.research.google.com/github/Shreyas3303/LLM-Swap-Evaluation/blob/main/notebooks/run_study.ipynb),
-choose a T4 GPU, fill in the leaderboard scores, and run all cells. It downloads SciFact, NFCorpus and FiQA,
-runs the study, and prints the headline numbers with their caveats.
+choose a T4 GPU, fill in the leaderboard scores, and run all cells (about an hour).
 
 Or locally:
 
 ```bash
 pip install -e ".[st]"
 # put BEIR datasets (scifact, nfcorpus, fiqa) from https://github.com/beir-cellar/beir in data/beir/
-# fill each model's leaderboard score in benchmarks/study.json (note the date)
 python benchmarks/beir_study.py --config benchmarks/study.json --out results/beir
 OPENAI_API_KEY=... python benchmarks/beir_study.py --config benchmarks/study.json --judge openai:gpt-4.1-mini
 ```
 
 ArguAna is left out on purpose: its queries also appear in its corpus, so every model would retrieve the query itself.
-
-| Finding | Result |
-|---|---|
-| Leaderboard picks the wrong winner | _x of y significant pairs_ |
-| Significant upgrades hiding a significant slice regression | _x%, affecting on average y% of queries_ |
-| PPI coverage / label savings with a real LLM judge | _…_ |
-
-Caveat to report alongside: BEIR's labels are incomplete (unlabeled results count as irrelevant),
-which can favor models similar to those used to build the labels.
 
 ## Related tools and research
 
@@ -194,7 +206,10 @@ power, BH) · `analysis.py` (verdict and slice statuses) · `report.py` (single-
 
 ## Roadmap
 
-- [ ] Run the BEIR study and publish the findings (blog post + this README)
+- [x] Run the BEIR study (findings 1–2 above)
+- [ ] Finding 3: real LLM judge + PPI on BEIR
+- [ ] Slice regressions across more different systems (domain-tuned, multilingual, API models)
+- [ ] Blog post
 - [ ] Active label allocation: spend the next labels where the judge disagrees most
 - [ ] Judge calibration report (which query types the judge gets wrong)
 - [ ] Multimodal study: CLIP vs SigLIP family on a product-image benchmark, with a vision LLM judge
